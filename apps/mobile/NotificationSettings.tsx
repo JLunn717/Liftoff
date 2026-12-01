@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   AppState,
+  Modal,
+  ScrollView,
   Platform,
   Pressable,
   StyleSheet,
@@ -79,6 +81,7 @@ export default function NotificationSettings() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -234,52 +237,88 @@ export default function NotificationSettings() {
   }
 
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <View style={styles.headerCopy}>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open notification settings"
+        onPress={() => setOpen(true)}
+        style={styles.collapsedCard}
+      >
+        <View style={styles.collapsedIcon}><Text style={styles.collapsedIconText}>♧</Text></View>
+        <View style={styles.collapsedCopy}>
           <Text style={styles.eyebrow}>PERSONAL FLIGHT ALERTS</Text>
-          <Text style={styles.title}>LAUNCH NOTIFICATIONS</Text>
+          <Text style={styles.title}>NOTIFICATIONS</Text>
+          <Text style={styles.collapsedSubtitle}>{token ? 'Manage your launch alerts and regions' : 'Set up reminders and launch updates'}</Text>
         </View>
         <View style={[styles.statusPill, token ? styles.statusOn : styles.statusOff]}>
           <View style={[styles.statusDot, { backgroundColor: token ? colors.green : colors.dim }]} />
-          <Text style={[styles.statusText, { color: token ? colors.green : colors.muted }]}>{token ? 'DEVICE LINKED' : 'NOT ENABLED'}</Text>
+          <Text style={[styles.statusText, { color: token ? colors.green : colors.muted }]}>{token ? 'ON' : 'SET UP'}</Text>
         </View>
-      </View>
-
-      <Text style={styles.description}>Choose where you want to watch and what you want to hear about. Alerts will arrive even when Liftoff is closed.</Text>
-
-      <Text style={styles.sectionLabel}>TRACK THESE LAUNCH REGIONS</Text>
-      <View style={styles.regionGrid}>
-        {regions.map((region) => {
-          const selected = preferences.states.includes(region.code)
-          return (
-            <Pressable key={region.code} onPress={() => toggleState(region.code)} style={[styles.region, selected && styles.regionSelected]}>
-              <Text style={[styles.regionCode, selected && styles.selectedText]}>{region.code}</Text>
-              <Text style={[styles.regionName, selected && styles.selectedText]}>{region.name}</Text>
-              {selected ? <Text style={styles.check}>✓</Text> : null}
-            </Pressable>
-          )
-        })}
-      </View>
-
-      <Text style={styles.sectionLabel}>NOTIFY ME ABOUT</Text>
-      <PreferenceRow title="24-hour launch reminder" subtitle="The day before liftoff" value={preferences.alert_24h} onPress={() => togglePreference('alert_24h')} />
-      <PreferenceRow title="1-hour launch reminder" subtitle="One hour before the scheduled time" value={preferences.alert_1h} onPress={() => togglePreference('alert_1h')} />
-      <PreferenceRow title="Schedule and status changes" subtitle="Delays, new times, holds and scrubs" value={preferences.alert_schedule_changes} onPress={() => togglePreference('alert_schedule_changes')} />
-
-      <Pressable disabled={busy || preferences.states.length === 0} onPress={token ? savePreferences : enableAlerts} style={[styles.action, (busy || preferences.states.length === 0) && styles.disabled]}>
-        {busy ? <ActivityIndicator color="#07111d" /> : <Text style={styles.actionText}>{token ? 'SAVE ALERT PREFERENCES' : 'ENABLE LAUNCH ALERTS  ↗'}</Text>}
+        <Text style={styles.collapsedChevron}>›</Text>
       </Pressable>
-      {preferences.states.length === 0 ? <Text style={styles.hint}>Select at least one launch region.</Text> : null}
-      {token ? (
-        <Pressable disabled={busy} onPress={sendTestAlert} style={[styles.testAction, busy && styles.disabled]}>
-          <Text style={styles.testActionText}>SEND A TEST NOTIFICATION  ↗</Text>
-        </Pressable>
-      ) : null}
-      {message ? <Text style={styles.success}>{message}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.footnote}>You can change these settings any time. Standard push notification and data rates may apply.</Text>
-    </View>
+
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalTop}>
+              <Text style={styles.modalTopTitle}>NOTIFICATION SETTINGS</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close notification settings" onPress={() => setOpen(false)} hitSlop={12}>
+                <Text style={styles.modalClose}>×</Text>
+              </Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={styles.card}>
+                <View style={styles.header}>
+                  <View style={styles.headerCopy}>
+                    <Text style={styles.eyebrow}>PERSONAL FLIGHT ALERTS</Text>
+                    <Text style={styles.title}>LAUNCH NOTIFICATIONS</Text>
+                  </View>
+                  <View style={[styles.statusPill, token ? styles.statusOn : styles.statusOff]}>
+                    <View style={[styles.statusDot, { backgroundColor: token ? colors.green : colors.dim }]} />
+                    <Text style={[styles.statusText, { color: token ? colors.green : colors.muted }]}>{token ? 'DEVICE LINKED' : 'NOT ENABLED'}</Text>
+                  </View>
+                </View>
+
+                <Text style={styles.description}>Choose where you want to watch and what you want to hear about. Alerts will arrive even when Liftoff is closed.</Text>
+
+                <Text style={styles.sectionLabel}>TRACK THESE LAUNCH REGIONS</Text>
+                <View style={styles.regionGrid}>
+                  {regions.map((region) => {
+                    const selected = preferences.states.includes(region.code)
+                    return (
+                      <Pressable key={region.code} onPress={() => toggleState(region.code)} style={[styles.region, selected && styles.regionSelected]}>
+                        <Text style={[styles.regionCode, selected && styles.selectedText]}>{region.code}</Text>
+                        <Text style={[styles.regionName, selected && styles.selectedText]}>{region.name}</Text>
+                        {selected ? <Text style={styles.check}>✓</Text> : null}
+                      </Pressable>
+                    )
+                  })}
+                </View>
+
+                <Text style={styles.sectionLabel}>NOTIFY ME ABOUT</Text>
+                <PreferenceRow title="24-hour launch reminder" subtitle="The day before liftoff" value={preferences.alert_24h} onPress={() => togglePreference('alert_24h')} />
+                <PreferenceRow title="1-hour launch reminder" subtitle="One hour before the scheduled time" value={preferences.alert_1h} onPress={() => togglePreference('alert_1h')} />
+                <PreferenceRow title="Schedule and status changes" subtitle="Delays, new times, holds and scrubs" value={preferences.alert_schedule_changes} onPress={() => togglePreference('alert_schedule_changes')} />
+
+                <Pressable disabled={busy || preferences.states.length === 0} onPress={token ? savePreferences : enableAlerts} style={[styles.action, (busy || preferences.states.length === 0) && styles.disabled]}>
+                  {busy ? <ActivityIndicator color="#07111d" /> : <Text style={styles.actionText}>{token ? 'SAVE ALERT PREFERENCES' : 'ENABLE LAUNCH ALERTS  ↗'}</Text>}
+                </Pressable>
+                {preferences.states.length === 0 ? <Text style={styles.hint}>Select at least one launch region.</Text> : null}
+                {token ? (
+                  <Pressable disabled={busy} onPress={sendTestAlert} style={[styles.testAction, busy && styles.disabled]}>
+                    <Text style={styles.testActionText}>SEND A TEST NOTIFICATION  ↗</Text>
+                  </Pressable>
+                ) : null}
+                {message ? <Text style={styles.success}>{message}</Text> : null}
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+                <Text style={styles.footnote}>You can change these settings any time. Standard push notification and data rates may apply.</Text>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </>
   )
 }
 
@@ -298,6 +337,17 @@ function PreferenceRow({ title, subtitle, value, onPress }: { title: string; sub
 }
 
 const styles = StyleSheet.create({
+  collapsedCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.panel, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 24 },
+  collapsedIcon: { width: 36, height: 36, borderRadius: 9, backgroundColor: '#102c3a', alignItems: 'center', justifyContent: 'center' },
+  collapsedIconText: { color: colors.accent, fontSize: 20, fontWeight: '900' },
+  collapsedCopy: { flex: 1 },
+  collapsedSubtitle: { color: colors.muted, fontSize: 9, marginTop: 3 },
+  collapsedChevron: { color: colors.accent, fontSize: 24, marginLeft: 1 },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.72)' },
+  modalSheet: { maxHeight: '88%', backgroundColor: colors.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderColor: colors.border, borderWidth: 1, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 20 },
+  modalTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 3, paddingBottom: 10 },
+  modalTopTitle: { color: colors.accent, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
+  modalClose: { color: colors.muted, fontSize: 27, paddingHorizontal: 5 },
   card: { backgroundColor: colors.panel, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 16, marginBottom: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   headerCopy: { flex: 1 },
