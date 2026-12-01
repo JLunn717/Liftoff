@@ -180,8 +180,23 @@ Deno.serve(async (request) => {
     })
   } catch (error) {
     console.error('Launch sync failed', error)
+    const failure = error && typeof error === 'object'
+      ? error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown }
+      : null
+    const message = error instanceof Error
+      ? error.message
+      : typeof failure?.message === 'string'
+        ? failure.message
+        : typeof error === 'string'
+          ? error
+          : 'Unknown launch sync error.'
     return Response.json(
-      { error: error instanceof Error ? error.message : 'Unknown launch sync error.' },
+      {
+        error: message,
+        ...(typeof failure?.code === 'string' ? { code: failure.code } : {}),
+        ...(typeof failure?.details === 'string' ? { details: failure.details } : {}),
+        ...(typeof failure?.hint === 'string' ? { hint: failure.hint } : {}),
+      },
       { status: 500 },
     )
   }
