@@ -233,9 +233,18 @@ export default function App() {
     }
   }, [launches, pendingNotificationLaunchId])
 
+  // Keep launches from the last 48 hours in the feed, then let them fall away.
+  // Undated launches stay visible until a launch time is announced.
+  const feedLaunches = useMemo(() => {
+    const cutoff = Date.now() - 48 * 60 * 60 * 1000
+    return launches.filter((launch) => {
+      const scheduledAt = new Date(launch.net ?? launch.windowStart ?? '').getTime()
+      return !Number.isFinite(scheduledAt) || scheduledAt >= cutoff
+    })
+  }, [launches])
   const filtered = useMemo(
-    () => selectedState === 'ALL' ? launches : launches.filter((launch) => launch.stateCode === selectedState),
-    [launches, selectedState],
+    () => selectedState === 'ALL' ? feedLaunches : feedLaunches.filter((launch) => launch.stateCode === selectedState),
+    [feedLaunches, selectedState],
   )
   const nextLaunch = useMemo(() => {
     const now = Date.now()
@@ -246,9 +255,9 @@ export default function App() {
     () => Object.fromEntries(TRACKED_STATES.map((code) => [
       code, launches.filter((launch) => launch.stateCode === code).length,
     ])) as Record<(typeof TRACKED_STATES)[number], number>,
-    [launches],
+    [feedLaunches],
   )
-  const liveCount = launches.filter((launch) => launch.status?.name?.toLowerCase().includes('live')).length
+  const liveCount = feedLaunches.filter((launch) => launch.status?.name?.toLowerCase().includes('live')).length
 
   const chooseState = (code: string) => {
     setSelectedState(code)
@@ -334,7 +343,7 @@ export default function App() {
         <NotificationSettings />
 
         <View style={styles.stats}>
-          <View style={styles.statCard}><Text style={styles.statLabel}>UPCOMING MISSIONS</Text><Text style={styles.statValue}>{loading ? '—' : String(launches.length).padStart(2, '0')}</Text><Text style={styles.statFoot}>TRACKED MANIFEST</Text></View>
+          <View style={styles.statCard}><Text style={styles.statLabel}>UPCOMING MISSIONS</Text><Text style={styles.statValue}>{loading ? '—' : String(feedLaunches.length).padStart(2, '0')}</Text><Text style={styles.statFoot}>TRACKED MANIFEST</Text></View>
           <View style={styles.statCard}><Text style={styles.statLabel}>ACTIVE WEBCASTS</Text><Text style={styles.statValue}>{String(liveCount).padStart(2, '0')}</Text><Text style={styles.statFoot}>LIVE BROADCASTS</Text></View>
           <View style={styles.statCard}><Text style={styles.statLabel}>TRACKED STATES</Text><Text style={styles.statValue}>{TRACKED_STATES.length}</Text><Text style={styles.statFoot}>REGIONAL COVERAGE</Text></View>
         </View>
