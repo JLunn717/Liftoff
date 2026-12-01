@@ -253,7 +253,7 @@ export default function App() {
   const visibleLaunches = filtered.slice(0, visibleCount)
   const stateCounts = useMemo(
     () => Object.fromEntries(TRACKED_STATES.map((code) => [
-      code, launches.filter((launch) => launch.stateCode === code).length,
+      code, feedLaunches.filter((launch) => launch.stateCode === code).length,
     ])) as Record<(typeof TRACKED_STATES)[number], number>,
     [feedLaunches],
   )
@@ -265,7 +265,7 @@ export default function App() {
     setStatePickerOpen(false)
   }
   const selectedStateName = selectedState === 'ALL' ? 'All tracked states' : STATE_NAMES[selectedState];
-  const selectedStateCount = selectedState === 'ALL' ? launches.length : stateCounts[selectedState as keyof typeof stateCounts] ?? 0;
+  const selectedStateCount = selectedState === 'ALL' ? feedLaunches.length : stateCounts[selectedState as keyof typeof stateCounts] ?? 0;
   const refresh = () => { setRefreshing(true); void loadLaunches(true) }
 
   return (
