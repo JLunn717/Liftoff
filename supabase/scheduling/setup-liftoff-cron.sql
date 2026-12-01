@@ -14,7 +14,7 @@ create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
 select vault.create_secret(
-  '212d3bc8e811be56d41ed0304b55cff48dce14d04e56704fc60788d2575f2225',
+  'REPLACE_WITH_EXISTING_SYNC_SECRET',
   'liftoff_sync_secret',
   'Shared secret used by Liftoff scheduled Edge Function calls'
 )
