@@ -44,7 +44,7 @@ select cron.schedule(
         'x-sync-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'liftoff_sync_secret')
       ),
       body := '{}'::jsonb,
-      timeout_milliseconds := 10000
+      timeout_milliseconds := 30000
     );
   $job$
 );
@@ -61,7 +61,7 @@ select cron.schedule(
         'x-sync-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'liftoff_sync_secret')
       ),
       body := '{}'::jsonb,
-      timeout_milliseconds := 10000
+      timeout_milliseconds := 30000
     );
   $job$
 );
