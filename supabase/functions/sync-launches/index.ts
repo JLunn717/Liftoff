@@ -62,6 +62,14 @@ Deno.serve(async (request) => {
     if (providerToken) headers.set('Authorization', `Token ${providerToken}`)
 
     const upstream = await fetch(launchLibraryUrl, { headers })
+    if (upstream.status === 429) {
+      return Response.json({
+        ok: false,
+        skipped: true,
+        reason: 'Launch Library rate-limited this sync. Existing launch data was left unchanged.',
+        retryAfter: upstream.headers.get('Retry-After'),
+      })
+    }
     if (!upstream.ok) {
       return Response.json(
         { error: `Launch Library returned HTTP ${upstream.status}.` },
