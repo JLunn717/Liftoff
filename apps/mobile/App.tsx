@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   versionText: { color: colors.dim, fontSize: 8, letterSpacing: 0.5, marginTop: 6, textAlign: 'center' },
   pressed: { opacity: 0.72 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
-  dossier: { maxHeight: '88%', backgroundColor: colors.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 18 },
+  dossier: { maxHeight: '88%', backgroundColor: colors.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 18, paddingTop: 10, paddingBottom: Platform.OS === 'android' ? 56 : 18 },
   modalHandle: { width: 38, height: 4, borderRadius: 3, backgroundColor: colors.dim, alignSelf: 'center', marginBottom: 13 },
   dossierTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   closeButton: { color: colors.muted, fontSize: 27, lineHeight: 29 },
