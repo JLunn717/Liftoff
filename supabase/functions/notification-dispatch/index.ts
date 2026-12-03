@@ -93,7 +93,7 @@ Deno.serve(async (request) => {
       const enabled = job.job_type === 'reminder_24h' ? device?.alert_24h : device?.alert_1h
       const scheduledAt = launch?.net ?? launch?.window_start
       const expected = scheduledAt ? new Date(Date.parse(scheduledAt) - offset).toISOString() : null
-      if (!expected || !device || !device.states.includes(launch?.state_code ?? '') || !enabled || expected !== job.scheduled_for) {
+      if (!expected || !device || !device.states.includes(launch?.state_code ?? '') || !enabled || Date.parse(expected) !== Date.parse(job.scheduled_for)) {
         await supabase.from('notification_jobs').update({ status: 'cancelled' }).eq('id', job.id)
       }
     }
