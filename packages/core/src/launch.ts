@@ -24,6 +24,7 @@ export type Launch = {
   name: string
   net: string | null
   windowStart: string | null
+  netPrecision: string | null
   status: LaunchStatus | null
   providerName: string | null
   vehicleName: string | null
