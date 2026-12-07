@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Modal,
   Platform,
@@ -102,6 +103,7 @@ function MissionDossier({ launch, onClose }: { launch: Launch; onClose: () => vo
             </Pressable>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.dossierScroll}>
+            {launch.imageUrl ? <Image source={{ uri: launch.imageUrl }} style={styles.missionArtwork} resizeMode="cover" /> : null}
             <Text style={styles.dossierTitle}>{launch.name}</Text>
             <View style={styles.statusLine}>
               <View style={[styles.statusDot, { backgroundColor: statusColor(status) }]} />
@@ -112,12 +114,16 @@ function MissionDossier({ launch, onClose }: { launch: Launch; onClose: () => vo
             <View style={styles.dossierRule} />
             <Text style={styles.dossierSection}>FLIGHT DETAILS</Text>
             <DataPair label="ROCKET" value={launch.vehicleName} />
+            <DataPair label="ROCKET FAMILY" value={launch.vehicleFamily} />
+            <DataPair label="VARIANT" value={launch.vehicleVariant} />
             <DataPair label="BUILT BY" value={launch.vehicleManufacturer} />
             <DataPair label="LAUNCH PROVIDER" value={launch.providerName} />
             <DataPair label="LAUNCH SITE" value={launch.launchSiteName} />
+            <DataPair label="LAUNCH LOCATION" value={launch.launchLocationName} />
             <DataPair label="MISSION" value={launch.missionName} />
             <DataPair label="MISSION TYPE" value={launch.missionType} />
             <DataPair label="TARGET ORBIT" value={launch.orbitName} />
+            {launch.status?.description ? <Text style={styles.description}>{launch.status.description}</Text> : null}
             {launch.missionDescription ? <Text style={styles.description}>{launch.missionDescription}</Text> : null}
             {launch.payloads.length > 0 ? (
               <>
@@ -137,7 +143,7 @@ function MissionDossier({ launch, onClose }: { launch: Launch; onClose: () => vo
             {launch.missionAgencies.length > 0 ? <DataPair label="MISSION AGENCIES" value={launch.missionAgencies.join(', ')} /> : null}
             <View style={styles.actionRow}>
               {launch.webcastUrl ? <Pressable onPress={() => openUrl(launch.webcastUrl)} style={styles.primaryAction}><Text style={styles.primaryActionText}>WATCH WEBCAST ↗</Text></Pressable> : null}
-              {launch.infoUrls[0]?.url ? <Pressable onPress={() => openUrl(launch.infoUrls[0].url)} style={styles.secondaryAction}><Text style={styles.secondaryActionText}>MISSION SOURCE ↗</Text></Pressable> : null}
+              {launch.infoUrls.map((info, index) => <Pressable key={`${info.url}-${index}`} onPress={() => openUrl(info.url)} style={styles.secondaryAction}><Text style={styles.secondaryActionText}>{(info.title || 'MISSION INFO').toUpperCase()} ↗</Text></Pressable>)}
             </View>
           </ScrollView>
         </View>
@@ -521,6 +527,7 @@ const styles = StyleSheet.create({
   dossierTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   closeButton: { color: colors.muted, fontSize: 27, lineHeight: 29 },
   dossierScroll: { paddingBottom: 20 },
+  missionArtwork: { width: '100%', height: 170, borderRadius: 11, backgroundColor: colors.panel, marginTop: 13, marginBottom: 3 },
   dossierTitle: { color: colors.text, fontSize: 22, lineHeight: 28, fontWeight: '900', marginTop: 13 },
   statusLine: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   statusText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
