@@ -26,6 +26,7 @@ export type ProviderLaunch = {
   name?: string
   net?: string | null
   window_start?: string | null
+  net_precision?: { name?: string; abbrev?: string } | null
   status?: { name?: string; abbrev?: string; description?: string } | null
   launch_service_provider?: { name?: string } | null
   rocket?: {
@@ -74,6 +75,7 @@ export function normalizeProviderLaunch(item: ProviderLaunch): Launch {
     name: item.name ?? 'Unnamed mission',
     net: item.net ?? null,
     windowStart: item.window_start ?? null,
+    netPrecision: item.net_precision?.name ?? item.net_precision?.abbrev ?? null,
     status: item.status
       ? {
           name: item.status.name ?? 'Status unknown',
