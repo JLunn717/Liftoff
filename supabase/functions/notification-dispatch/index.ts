@@ -34,8 +34,8 @@ function effectiveScheduledAt(launch: Launch | undefined): string | null {
   const status = `${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`.toLowerCase()
   const precision = launch.raw_data?.net_precision
   const precisionName = `${precision?.name ?? ''} ${precision?.abbrev ?? ''}`.toLowerCase()
-  if (/\\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\\b/.test(status)) return null
-  if (/\\b(month|year|unknown)\\b/.test(precisionName)) return null
+  if (/\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\b/.test(status)) return null
+  if (/\b(month|year|unknown)\b/.test(precisionName)) return null
   return launch.net ?? launch.window_start
 }
 
@@ -230,7 +230,7 @@ Deno.serve(async (request) => {
     const dueLaunchIds = [...new Set(due.map((job) => job.launch_id))]
     const { data: dueLaunchesData, error: dueLaunchesError } = await supabase
       .from('launches')
-      .select('id, name, state_code, net, window_start, status_name')
+      .select('id, name, state_code, net, window_start, status_name, status_abbrev, raw_data')
       .in('id', dueLaunchIds)
     if (dueLaunchesError) throw dueLaunchesError
     const dueLaunchById = new Map(((dueLaunchesData ?? []) as Launch[]).map((launch) => [launch.id, launch]))
