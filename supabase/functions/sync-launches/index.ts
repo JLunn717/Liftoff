@@ -8,6 +8,7 @@ type ProviderLaunch = {
   id: string
   name?: string
   net?: string | null
+  net_precision?: { name?: string; abbrev?: string } | null
   window_start?: string | null
   updated_at?: string | null
   status?: { name?: string; abbrev?: string; description?: string } | null
@@ -21,6 +22,21 @@ type ExistingLaunch = {
   window_start: string | null
   status_name: string | null
   status_abbrev: string | null
+  raw_data: Record<string, any> | null
+}
+
+function effectiveScheduledAt(
+  net: string | null,
+  windowStart: string | null,
+  statusName: string | null | undefined,
+  statusAbbrev: string | null | undefined,
+  precision: { name?: string; abbrev?: string } | null | undefined,
+): string | null {
+  const status = `${statusName ?? ''} ${statusAbbrev ?? ''}`.toLowerCase()
+  const precisionName = `${precision?.name ?? ''} ${precision?.abbrev ?? ''}`.toLowerCase()
+  if (/\\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\\b/.test(status)) return null
+  if (/\\b(month|year|unknown)\\b/.test(precisionName)) return null
+  return net ?? windowStart
 }
 
 function stateFromLocation(location = ''): string | null {
@@ -112,7 +128,7 @@ Deno.serve(async (request) => {
     if (ids.length) {
       const { data, error } = await supabase
         .from('launches')
-        .select('id, net, window_start, status_name, status_abbrev')
+        .select('id, net, window_start, status_name, status_abbrev, raw_data')
         .in('id', ids)
       if (error) throw error
       existingById = new Map((data ?? []).map((item) => [item.id, item as ExistingLaunch]))
@@ -132,8 +148,10 @@ Deno.serve(async (request) => {
         continue
       }
 
-      const previousScheduledAt = previous.net ?? previous.window_start
-      const currentScheduledAt = launch.net ?? launch.window_start
+      const previousPrecision = previous.raw_data?.net_precision ?? null
+      const currentPrecision = (launch.raw_data as Record<string, any> | undefined)?.net_precision ?? null
+      const previousScheduledAt = effectiveScheduledAt(previous.net, previous.window_start, previous.status_name, previous.status_abbrev, previousPrecision)
+      const currentScheduledAt = effectiveScheduledAt(launch.net, launch.window_start, launch.status_name, launch.status_abbrev, currentPrecision)
       if (!sameInstant(previousScheduledAt, currentScheduledAt)) {
         history.push({
           launch_id: launch.id,
@@ -144,6 +162,15 @@ Deno.serve(async (request) => {
           current_status: launch.status_name,
           source_updated_at: launch.source_updated_at,
           details: {
+            change_kind: !currentScheduledAt && /scrub|cancel/i.test(`${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`)
+              ? 'scrubbed'
+              : !currentScheduledAt
+                ? 'time_unconfirmed'
+                : !previousScheduledAt
+                  ? 'new_time_posted'
+                  : Date.parse(currentScheduledAt) > Date.parse(previousScheduledAt)
+                    ? 'delayed'
+                    : 'rescheduled',
             previous_scheduled_at: previousScheduledAt,
             current_scheduled_at: currentScheduledAt,
             previous_time_source: previous.net ? 'net' : 'window_start',
@@ -163,6 +190,13 @@ Deno.serve(async (request) => {
           previous_status: previous.status_name,
           current_status: launch.status_name,
           source_updated_at: launch.source_updated_at,
+          details: {
+            change_kind: /scrub|cancel/i.test(`${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`)
+              ? 'scrubbed'
+              : /delay|hold/i.test(`${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`)
+                ? 'delayed'
+                : 'status_update',
+          },
         })
       }
     }
