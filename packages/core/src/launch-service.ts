@@ -24,6 +24,7 @@ type ProviderMission = {
 export type ProviderLaunch = {
   id: string
   name?: string
+  image?: string | null
   net?: string | null
   window_start?: string | null
   net_precision?: { name?: string; abbrev?: string } | null
@@ -73,6 +74,7 @@ export function normalizeProviderLaunch(item: ProviderLaunch): Launch {
   return {
     id: item.id,
     name: item.name ?? 'Unnamed mission',
+    imageUrl: item.image ?? null,
     net: item.net ?? null,
     windowStart: item.window_start ?? null,
     netPrecision: item.net_precision?.name ?? item.net_precision?.abbrev ?? null,
