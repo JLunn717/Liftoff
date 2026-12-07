@@ -22,6 +22,7 @@ export type LaunchPayload = {
 export type Launch = {
   id: string
   name: string
+  imageUrl: string | null
   net: string | null
   windowStart: string | null
   netPrecision: string | null
