@@ -17,6 +17,8 @@ type Launch = {
   net: string | null
   window_start: string | null
   status_name: string | null
+  status_abbrev?: string | null
+  raw_data?: Record<string, any> | null
 }
 
 type Job = {
@@ -25,6 +27,23 @@ type Job = {
   launch_id: string
   job_type: 'reminder_24h' | 'reminder_1h' | 'schedule_changed' | 'status_changed'
   scheduled_for: string
+}
+
+function effectiveScheduledAt(launch: Launch | undefined): string | null {
+  if (!launch) return null
+  const status = `${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`.toLowerCase()
+  const precision = launch.raw_data?.net_precision
+  const precisionName = `${precision?.name ?? ''} ${precision?.abbrev ?? ''}`.toLowerCase()
+  if (/\\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\\b/.test(status)) return null
+  if (/\\b(month|year|unknown)\\b/.test(precisionName)) return null
+  return launch.net ?? launch.window_start
+}
+
+function statusKind(launch: Launch): 'scrubbed' | 'delayed' | 'other' {
+  const status = `${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`.toLowerCase()
+  if (/scrub|cancel/.test(status)) return 'scrubbed'
+  if (/delay|hold/.test(status)) return 'delayed'
+  return 'other'
 }
 
 const reminderOffsets = {
@@ -67,14 +86,14 @@ Deno.serve(async (request) => {
 
     const { data: launchesData, error: launchesError } = await supabase
       .from('launches')
-      .select('id, name, state_code, net, window_start, status_name')
+      .select('id, name, state_code, net, window_start, status_name, status_abbrev, raw_data')
       .order('net', { ascending: true })
       .limit(1000)
     if (launchesError) throw launchesError
     const allLaunches = (launchesData ?? []) as Launch[]
     const launchById = new Map(allLaunches.map((launch) => [launch.id, launch]))
     const launches = allLaunches.filter((launch) => {
-      const scheduledAt = launch.net ?? launch.window_start
+      const scheduledAt = effectiveScheduledAt(launch)
       return scheduledAt !== null && Date.parse(scheduledAt) >= now.getTime()
     })
 
@@ -91,7 +110,7 @@ Deno.serve(async (request) => {
       const device = activeDeviceById.get(job.device_id)
       const offset = reminderOffsets[job.job_type as keyof typeof reminderOffsets]
       const enabled = job.job_type === 'reminder_24h' ? device?.alert_24h : device?.alert_1h
-      const scheduledAt = launch?.net ?? launch?.window_start
+      const scheduledAt = effectiveScheduledAt(launch)
       const expected = scheduledAt ? new Date(Date.parse(scheduledAt) - offset).toISOString() : null
       if (!expected || !device || !device.states.includes(launch?.state_code ?? '') || !enabled || Date.parse(expected) !== Date.parse(job.scheduled_for)) {
         await supabase.from('notification_jobs').update({ status: 'cancelled' }).eq('id', job.id)
@@ -101,7 +120,7 @@ Deno.serve(async (request) => {
     const reminderJobs: Array<Record<string, unknown>> = []
     for (const device of devices) {
       for (const launch of launches) {
-        const scheduledAt = launch.net ?? launch.window_start
+        const scheduledAt = effectiveScheduledAt(launch)
         if (!device.states.includes(launch.state_code) || !scheduledAt) continue
         const launchTime = Date.parse(scheduledAt)
         const reminders: Array<{ enabled: boolean; type: 'reminder_24h' | 'reminder_1h'; offset: number }> = [
@@ -234,15 +253,27 @@ Deno.serve(async (request) => {
         : job.job_type === 'reminder_1h'
           ? 'Launch in about 1 hour'
           : job.job_type === 'schedule_changed'
-            ? 'Launch schedule updated'
-            : 'Launch status changed'
+            ? statusKind(launch) === 'scrubbed'
+              ? 'Launch scrubbed'
+              : statusKind(launch) === 'delayed'
+                ? 'Launch delayed'
+                : 'Launch schedule updated'
+            : statusKind(launch) === 'scrubbed'
+              ? 'Launch scrubbed'
+              : statusKind(launch) === 'delayed'
+                ? 'Launch delayed'
+                : 'Launch status changed'
       const body = job.job_type === 'reminder_24h'
         ? `${launch.name} is scheduled for tomorrow. Check the countdown in Liftoff.`
         : job.job_type === 'reminder_1h'
           ? `${launch.name} is scheduled to launch in about an hour.`
-          : job.job_type === 'schedule_changed'
-            ? `${launch.name} ${launch.net || launch.window_start ? 'has a new launch time' : 'no longer has a confirmed launch time'}. Open Liftoff for the latest status.`
-            : `${launch.name}: ${launch.status_name ?? 'mission status updated'}. Open Liftoff for details.`
+          : statusKind(launch) === 'scrubbed'
+            ? `${launch.name} has been scrubbed. Open Liftoff for the latest status.`
+            : statusKind(launch) === 'delayed'
+              ? `${launch.name} is delayed. Open Liftoff for the latest timing.`
+              : job.job_type === 'schedule_changed'
+                ? `${launch.name} ${effectiveScheduledAt(launch) ? 'has a changed launch time' : 'no longer has a confirmed launch time'}. Open Liftoff for the updated countdown.`
+                : `${launch.name}: ${launch.status_name ?? 'mission status updated'}. Open Liftoff for details.`
       messages.push({ job, device, launch, payload: {
         to: device.expo_push_token,
         title,
