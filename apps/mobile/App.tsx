@@ -33,6 +33,14 @@ const colors = {
   red: '#ff7777',
 }
 
+function scheduledTime(launch: Launch): string | null {
+  const status = `${launch.status?.name ?? ''} ${launch.status?.abbreviation ?? ''}`.toLowerCase()
+  const precision = (launch.netPrecision ?? '').toLowerCase()
+  if (status.includes('tbd') || status.includes('to be determined')) return null
+  if (precision.includes('month') || precision.includes('year') || precision.includes('unknown')) return null
+  return launch.net ?? launch.windowStart
+}
+
 function formatDate(value: string | null): string {
   if (!value) return 'Launch time not announced'
   const date = new Date(value)
@@ -80,6 +88,7 @@ function DataPair({ label, value }: { label: string; value: string | null | unde
 
 function MissionDossier({ launch, onClose }: { launch: Launch; onClose: () => void }) {
   const status = launch.status?.name ?? 'Status unavailable'
+  const time = scheduledTime(launch)
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalBackdrop}>
@@ -98,8 +107,8 @@ function MissionDossier({ launch, onClose }: { launch: Launch; onClose: () => vo
               <View style={[styles.statusDot, { backgroundColor: statusColor(status) }]} />
               <Text style={[styles.statusText, { color: statusColor(status) }]}>{status.toUpperCase()}</Text>
             </View>
-            <Text style={styles.dossierCountdown}>{countdown(launch.net ?? launch.windowStart)}</Text>
-            <Text style={styles.dossierDate}>{formatDate(launch.net ?? launch.windowStart)}</Text>
+            <Text style={styles.dossierCountdown}>{countdown(time)}</Text>
+            <Text style={styles.dossierDate}>{formatDate(time)}</Text>
             <View style={styles.dossierRule} />
             <Text style={styles.dossierSection}>FLIGHT DETAILS</Text>
             <DataPair label="ROCKET" value={launch.vehicleName} />
@@ -139,7 +148,7 @@ function MissionDossier({ launch, onClose }: { launch: Launch; onClose: () => vo
 
 function LaunchRow({ launch, onPress }: { launch: Launch; onPress: () => void }) {
   const status = launch.status?.name ?? 'Status unavailable'
-  const time = launch.net ?? launch.windowStart
+  const time = scheduledTime(launch)
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.launchRow, pressed && styles.pressed]}>
       <View style={styles.dateBlock}>
@@ -238,7 +247,8 @@ export default function App() {
   const feedLaunches = useMemo(() => {
     const cutoff = Date.now() - 48 * 60 * 60 * 1000
     return launches.filter((launch) => {
-      const scheduledAt = new Date(launch.net ?? launch.windowStart ?? '').getTime()
+      const time = scheduledTime(launch)
+      const scheduledAt = new Date(time ?? '').getTime()
       return !Number.isFinite(scheduledAt) || scheduledAt >= cutoff
     })
   }, [launches])
@@ -248,7 +258,7 @@ export default function App() {
   )
   const nextLaunch = useMemo(() => {
     const now = Date.now()
-    return filtered.find((launch) => new Date(launch.net ?? launch.windowStart ?? 0).getTime() >= now) ?? filtered[0] ?? null
+    return filtered.find((launch) => { const time = scheduledTime(launch); return time !== null && new Date(time).getTime() >= now }) ?? filtered.find((launch) => scheduledTime(launch) === null) ?? filtered[0] ?? null
   }, [filtered])
   const visibleLaunches = filtered.slice(0, visibleCount)
   const stateCounts = useMemo(
@@ -311,7 +321,7 @@ export default function App() {
               <Text style={styles.heroTitle}>{nextLaunch.name}<Text style={styles.titleAccent}>.</Text></Text>
               <Text style={styles.heroMission}>{nextLaunch.missionName ?? nextLaunch.vehicleName ?? 'United States launch window'}</Text>
               <Text style={styles.tMinus}>T-MINUS</Text>
-              <Text style={styles.heroCountdown}>{countdown(nextLaunch.net ?? nextLaunch.windowStart)}</Text>
+              <Text style={styles.heroCountdown}>{countdown(scheduledTime(nextLaunch))}</Text>
               <View style={styles.heroRule} />
               <View style={styles.heroMeta}>
                 <View style={styles.heroMetaItem}>
@@ -320,7 +330,7 @@ export default function App() {
                 </View>
                 <View style={styles.heroMetaItem}>
                   <Text style={styles.metaLabel}>LAUNCH DATE / TIME</Text>
-                  <Text style={styles.metaValue} numberOfLines={2}>{formatDate(nextLaunch.net ?? nextLaunch.windowStart)}</Text>
+                  <Text style={styles.metaValue} numberOfLines={2}>{formatDate(scheduledTime(nextLaunch))}</Text>
                 </View>
                 <View style={styles.heroMetaItem}>
                   <Text style={styles.metaLabel}>MISSION STATUS</Text>
