@@ -34,8 +34,8 @@ function effectiveScheduledAt(
 ): string | null {
   const status = `${statusName ?? ''} ${statusAbbrev ?? ''}`.toLowerCase()
   const precisionName = `${precision?.name ?? ''} ${precision?.abbrev ?? ''}`.toLowerCase()
-  if (/\\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\\b/.test(status)) return null
-  if (/\\b(month|year|unknown)\\b/.test(precisionName)) return null
+  if (/\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\b/.test(status)) return null
+  if (/\b(month|year|unknown)\b/.test(precisionName)) return null
   return net ?? windowStart
 }
 
