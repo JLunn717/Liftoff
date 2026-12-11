@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
-  Image,
   Linking,
   Modal,
   Platform,
@@ -103,7 +102,6 @@ function MissionDossier({ launch, onClose }: { launch: Launch; onClose: () => vo
             </Pressable>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.dossierScroll}>
-            {launch.imageUrl ? <Image source={{ uri: launch.imageUrl }} style={styles.missionArtwork} resizeMode="cover" /> : null}
             <Text style={styles.dossierTitle}>{launch.name}</Text>
             <View style={styles.statusLine}>
               <View style={[styles.statusDot, { backgroundColor: statusColor(status) }]} />
@@ -527,7 +525,6 @@ const styles = StyleSheet.create({
   dossierTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   closeButton: { color: colors.muted, fontSize: 27, lineHeight: 29 },
   dossierScroll: { paddingBottom: 20 },
-  missionArtwork: { width: '100%', height: 170, borderRadius: 11, backgroundColor: colors.panel, marginTop: 13, marginBottom: 3 },
   dossierTitle: { color: colors.text, fontSize: 22, lineHeight: 28, fontWeight: '900', marginTop: 13 },
   statusLine: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   statusText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
