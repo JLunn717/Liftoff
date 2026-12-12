@@ -18,6 +18,7 @@ import type { ProviderLaunch } from '@liftoff/core'
 import { SUPABASE_CONFIG } from './supabase.config'
 import type { Launch } from '@liftoff/core'
 import NotificationSettings from './NotificationSettings'
+import LaunchHub from './LaunchHub'
 import * as Notifications from 'expo-notifications'
 
 const colors = {
@@ -356,35 +357,12 @@ export default function App() {
 
         <NotificationSettings />
 
-        <View style={styles.stats}>
-          <View style={styles.statCard}><Text style={styles.statLabel}>UPCOMING MISSIONS</Text><Text style={styles.statValue}>{loading ? '—' : String(feedLaunches.length).padStart(2, '0')}</Text><Text style={styles.statFoot}>TRACKED MANIFEST</Text></View>
-          <View style={styles.statCard}><Text style={styles.statLabel}>ACTIVE WEBCASTS</Text><Text style={styles.statValue}>{String(liveCount).padStart(2, '0')}</Text><Text style={styles.statFoot}>LIVE BROADCASTS</Text></View>
-          <View style={styles.statCard}><Text style={styles.statLabel}>TRACKED STATES</Text><Text style={styles.statValue}>{TRACKED_STATES.length}</Text><Text style={styles.statFoot}>REGIONAL COVERAGE</Text></View>
-        </View>
-
-        <View style={styles.sectionHeading}>
-          <View><Text style={styles.sectionEyebrow}>NATIONAL FLIGHT MANIFEST</Text><Text style={styles.sectionTitle}>UPCOMING LAUNCHES</Text></View>
-          <Text style={styles.sectionCount}>{filtered.length} MISSIONS</Text>
-        </View>
-        <View style={styles.filters}>
-          <Text style={styles.filterCaption}>SHOW LAUNCHES IN</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Filter launches: ${selectedStateName}`} onPress={() => setStatePickerOpen(true)} style={styles.stateSelect}>
-            <View style={styles.stateSelectCopy}>
-              <Text style={styles.stateSelectValue}>{selectedStateName}</Text>
-              <Text style={styles.stateSelectCount}>{selectedStateCount} {selectedStateCount === 1 ? 'launch' : 'launches'}</Text>
-            </View>
-            <Text style={styles.stateSelectChevron}>⌄</Text>
-          </Pressable>
-        </View>
-
-        {error ? <View style={styles.errorCard}><Text style={styles.errorTitle}>DATA LINK INTERRUPTED</Text><Text style={styles.errorBody}>{error}</Text><Pressable onPress={() => { setLoading(true); void loadLaunches(true) }}><Text style={styles.retryText}>RETRY CONNECTION ↗</Text></Pressable></View> : null}
-        {!loading && !error && visibleLaunches.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>NO MISSIONS IN THIS VIEW</Text><Text style={styles.emptyBody}>No upcoming launches are currently listed for {selectedStateName}.</Text></View> : null}
-        {visibleLaunches.map((launch) => <LaunchRow key={launch.id} launch={launch} onPress={() => setSelectedMission(launch)} />)}
-        {filtered.length > visibleCount ? (
-          <Pressable onPress={() => setVisibleCount((count) => count + 20)} style={styles.loadMore}>
-            <Text style={styles.loadMoreText}>SHOW NEXT {Math.min(20, filtered.length - visibleCount)} LAUNCHES  ↓</Text>
-          </Pressable>
-        ) : null}
+        <LaunchHub
+          launches={filtered}
+          selectedStateName={selectedStateName}
+          onOpenRegionPicker={() => setStatePickerOpen(true)}
+          onSelectMission={setSelectedMission}
+        />
 
         <View style={styles.bottomNote}>
           <View style={styles.bottomRule} />
