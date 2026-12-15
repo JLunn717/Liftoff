@@ -20,6 +20,7 @@ import type { Launch } from '@liftoff/core'
 import NotificationSettings from './NotificationSettings'
 import LaunchHub from './LaunchHub'
 import * as Notifications from 'expo-notifications'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
 const colors = {
   background: '#07111d',
@@ -191,12 +192,35 @@ export default function App() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [pendingNotificationLaunchId, setPendingNotificationLaunchId] = useState<string | null>(null)
 
-  const loadLaunches = useCallback(async (_force = false) => {
+  const loadLaunches = useCallback(async (force = false) => {
     setError(null)
     try {
       if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
         throw new Error('Liftoff database connection is not configured yet.')
       }
+
+      const cacheKey = 'liftoff.launch-feed.v1'
+      const cacheTtl = 10 * 60 * 1000
+      if (!force) {
+        try {
+          const cached = await AsyncStorage.getItem(cacheKey)
+          if (cached) {
+            const parsed = JSON.parse(cached) as { savedAt?: number; launches?: Launch[] }
+            if (Array.isArray(parsed.launches)) {
+              setLaunches(parsed.launches)
+              setLastUpdated(new Date(parsed.savedAt ?? Date.now()))
+              setLoading(false)
+              if (Date.now() - (parsed.savedAt ?? 0) < cacheTtl) {
+                setRefreshing(false)
+                return
+              }
+            }
+          }
+        } catch {
+          // Ignore an invalid local cache and fetch a fresh copy.
+        }
+      }
+
       const response = await fetch(
         `${SUPABASE_CONFIG.url}/rest/v1/launches?select=raw_data&order=net.asc.nullslast`,
         {
@@ -214,8 +238,10 @@ export default function App() {
       const data = rows
         .map((row) => normalizeProviderLaunch(row.raw_data))
         .sort((a, b) => new Date(a.net ?? a.windowStart ?? '2999-01-01').getTime() - new Date(b.net ?? b.windowStart ?? '2999-01-01').getTime())
+      const savedAt = Date.now()
       setLaunches(data)
-      setLastUpdated(new Date())
+      setLastUpdated(new Date(savedAt))
+      void AsyncStorage.setItem(cacheKey, JSON.stringify({ savedAt, launches: data })).catch(() => undefined)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load launch data.')
     } finally {
