@@ -22,7 +22,8 @@ type ExistingLaunch = {
   window_start: string | null
   status_name: string | null
   status_abbrev: string | null
-  raw_data: Record<string, any> | null
+  net_precision_name: string | null
+  net_precision_abbrev: string | null
 }
 
 function effectiveScheduledAt(
@@ -112,6 +113,8 @@ Deno.serve(async (request) => {
         window_start: item.window_start ?? null,
         status_name: item.status?.name ?? null,
         status_abbrev: item.status?.abbrev ?? null,
+        net_precision_name: item.net_precision?.name ?? null,
+        net_precision_abbrev: item.net_precision?.abbrev ?? null,
         status_description: item.status?.description ?? null,
         launch_location_name: location || null,
         launch_site_name: item.pad?.name ?? null,
@@ -128,7 +131,7 @@ Deno.serve(async (request) => {
     if (ids.length) {
       const { data, error } = await supabase
         .from('launches')
-        .select('id, net, window_start, status_name, status_abbrev, raw_data')
+        .select('id, net, window_start, status_name, status_abbrev, net_precision_name, net_precision_abbrev')
         .in('id', ids)
       if (error) throw error
       existingById = new Map((data ?? []).map((item) => [item.id, item as ExistingLaunch]))
@@ -148,8 +151,8 @@ Deno.serve(async (request) => {
         continue
       }
 
-      const previousPrecision = previous.raw_data?.net_precision ?? null
-      const currentPrecision = (launch.raw_data as Record<string, any> | undefined)?.net_precision ?? null
+      const previousPrecision = { name: previous.net_precision_name ?? undefined, abbrev: previous.net_precision_abbrev ?? undefined }
+      const currentPrecision = { name: launch.net_precision_name ?? undefined, abbrev: launch.net_precision_abbrev ?? undefined }
       const previousScheduledAt = effectiveScheduledAt(previous.net, previous.window_start, previous.status_name, previous.status_abbrev, previousPrecision)
       const currentScheduledAt = effectiveScheduledAt(launch.net, launch.window_start, launch.status_name, launch.status_abbrev, currentPrecision)
       if (!sameInstant(previousScheduledAt, currentScheduledAt)) {
