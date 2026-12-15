@@ -14,7 +14,6 @@ import {
   View,
 } from 'react-native'
 import { DEFAULT_STATE, STATE_NAMES, TRACKED_STATES, normalizeProviderLaunch } from '@liftoff/core'
-import type { ProviderLaunch } from '@liftoff/core'
 import { SUPABASE_CONFIG } from './supabase.config'
 import type { Launch } from '@liftoff/core'
 import NotificationSettings from './NotificationSettings'
@@ -222,7 +221,7 @@ export default function App() {
       }
 
       const response = await fetch(
-        `${SUPABASE_CONFIG.url}/rest/v1/launches?select=raw_data&order=net.asc.nullslast`,
+        `${SUPABASE_CONFIG.url}/rest/v1/launches?select=app_data&order=net.asc.nullslast`,
         {
           headers: {
             apikey: SUPABASE_CONFIG.anonKey,
@@ -234,9 +233,9 @@ export default function App() {
       if (!response.ok) {
         throw new Error(`Liftoff database returned ${response.status}. Please try again shortly.`)
       }
-      const rows = await response.json() as Array<{ raw_data: ProviderLaunch }>
+      const rows = await response.json() as Array<{ app_data: Parameters<typeof normalizeProviderLaunch>[0] }>
       const data = rows
-        .map((row) => normalizeProviderLaunch(row.raw_data))
+        .map((row) => normalizeProviderLaunch(row.app_data))
         .sort((a, b) => new Date(a.net ?? a.windowStart ?? '2999-01-01').getTime() - new Date(b.net ?? b.windowStart ?? '2999-01-01').getTime())
       const savedAt = Date.now()
       setLaunches(data)
