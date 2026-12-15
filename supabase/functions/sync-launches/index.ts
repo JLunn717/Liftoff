@@ -46,6 +46,51 @@ function stateFromLocation(location = ''): string | null {
   return code && trackedStates.has(code) ? code : null
 }
 
+function compactAppData(item: ProviderLaunch): Record<string, unknown> {
+  const source = item as Record<string, any>
+  const rocket = source.rocket?.configuration
+  const mission = source.mission
+  const payloads = Array.isArray(mission?.payloads) ? mission.payloads : []
+  return {
+    id: item.id,
+    name: item.name ?? null,
+    image: source.image ?? null,
+    net: item.net ?? null,
+    window_start: item.window_start ?? null,
+    net_precision: item.net_precision ?? null,
+    status: item.status ?? null,
+    launch_service_provider: item.launch_service_provider ?? null,
+    rocket: rocket ? { configuration: {
+      name: rocket.name ?? null,
+      full_name: rocket.full_name ?? null,
+      family: rocket.family ?? null,
+      variant: rocket.variant ?? null,
+      manufacturer: rocket.manufacturer ? { name: rocket.manufacturer.name ?? null } : null,
+    } } : null,
+    mission: mission ? {
+      name: mission.name ?? null,
+      description: mission.description ?? null,
+      type: mission.type ?? null,
+      orbit: mission.orbit ? { name: mission.orbit.name ?? null } : null,
+      agencies: Array.isArray(mission.agencies) ? mission.agencies.map((agency: any) => ({ name: agency.name ?? null })) : [],
+      payloads: payloads.map((payload: any) => ({
+        name: payload.name ?? null,
+        description: payload.description ?? null,
+        manufacturer: typeof payload.manufacturer === 'string'
+          ? payload.manufacturer
+          : payload.manufacturer ? { name: payload.manufacturer.name ?? null } : null,
+        orbit: payload.orbit ? { name: payload.orbit.name ?? null } : null,
+        agencies: Array.isArray(payload.agencies) ? payload.agencies.map((agency: any) => ({ name: agency.name ?? null })) : [],
+        customer: payload.customer ?? null,
+      })),
+    } : null,
+    pad: item.pad ?? null,
+    vid_urls: Array.isArray(source.vid_urls) ? source.vid_urls.map((entry: any) => ({ url: entry.url ?? null, title: entry.title ?? null })) : [],
+    infoURLs: Array.isArray(source.infoURLs) ? source.infoURLs.map((entry: any) => ({ url: entry.url ?? null, title: entry.title ?? null })) : [],
+    updated_at: item.updated_at ?? null,
+  }
+}
+
 function sameInstant(a: string | null, b: string | null): boolean {
   if (!a || !b) return a === b
   const aTime = Date.parse(a)
@@ -120,7 +165,7 @@ Deno.serve(async (request) => {
         launch_site_name: item.pad?.name ?? null,
         provider_name: item.launch_service_provider?.name ?? null,
         source_updated_at: item.updated_at ?? null,
-        raw_data: item,
+        raw_data: item,\n        app_data: compactAppData(item),
         last_seen_at: new Date().toISOString(),
         synced_at: new Date().toISOString(),
       }]
