@@ -18,7 +18,8 @@ type Launch = {
   window_start: string | null
   status_name: string | null
   status_abbrev?: string | null
-  raw_data?: Record<string, any> | null
+  net_precision_name?: string | null
+  net_precision_abbrev?: string | null
 }
 
 type Job = {
@@ -32,8 +33,7 @@ type Job = {
 function effectiveScheduledAt(launch: Launch | undefined): string | null {
   if (!launch) return null
   const status = `${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`.toLowerCase()
-  const precision = launch.raw_data?.net_precision
-  const precisionName = `${precision?.name ?? ''} ${precision?.abbrev ?? ''}`.toLowerCase()
+  const precisionName = `${launch.net_precision_name ?? ''} ${launch.net_precision_abbrev ?? ''}`.toLowerCase()
   if (/\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\b/.test(status)) return null
   if (/\b(month|year|unknown)\b/.test(precisionName)) return null
   return launch.net ?? launch.window_start
@@ -86,7 +86,7 @@ Deno.serve(async (request) => {
 
     const { data: launchesData, error: launchesError } = await supabase
       .from('launches')
-      .select('id, name, state_code, net, window_start, status_name, status_abbrev, raw_data')
+      .select('id, name, state_code, net, window_start, status_name, status_abbrev, net_precision_name, net_precision_abbrev')
       .order('net', { ascending: true })
       .limit(1000)
     if (launchesError) throw launchesError
@@ -230,7 +230,7 @@ Deno.serve(async (request) => {
     const dueLaunchIds = [...new Set(due.map((job) => job.launch_id))]
     const { data: dueLaunchesData, error: dueLaunchesError } = await supabase
       .from('launches')
-      .select('id, name, state_code, net, window_start, status_name, status_abbrev, raw_data')
+      .select('id, name, state_code, net, window_start, status_name, status_abbrev, net_precision_name, net_precision_abbrev')
       .in('id', dueLaunchIds)
     if (dueLaunchesError) throw dueLaunchesError
     const dueLaunchById = new Map(((dueLaunchesData ?? []) as Launch[]).map((launch) => [launch.id, launch]))
