@@ -8,7 +8,7 @@
 --    leaves it unchanged.
 --
 -- This schedules launch sync every 15 minutes and notification dispatch every
--- minute. Keep the GitHub schedules enabled until these jobs have been verified.
+-- 5 minutes. Reminder delivery may be up to 5 minutes after its scheduled time.
 
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
@@ -51,7 +51,7 @@ select cron.schedule(
 
 select cron.schedule(
   'liftoff-dispatch-notifications',
-  '* * * * *',
+  '*/5 * * * *',
   $job$
     select net.http_post(
       url := (select decrypted_secret from vault.decrypted_secrets where name = 'liftoff_project_url')
