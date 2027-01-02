@@ -36,7 +36,7 @@ function effectiveScheduledAt(launch: Launch | undefined): string | null {
   const status = `${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`.toLowerCase()
   const precisionName = `${launch.net_precision_name ?? ''} ${launch.net_precision_abbrev ?? ''}`.toLowerCase()
   if (/\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\b/.test(status)) return null
-  if (/\b(month|year|unknown)\b/.test(precisionName)) return null
+  if (/\b(day|month|quarter|year|unknown)\b/.test(precisionName)) return null
   return launch.net ?? launch.window_start
 }
 
