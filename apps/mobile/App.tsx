@@ -221,7 +221,7 @@ export default function App() {
       }
 
       const response = await fetch(
-        `${SUPABASE_CONFIG.url}/rest/v1/launches?select=app_data&order=net.asc.nullslast`,
+        `${SUPABASE_CONFIG.url}/rest/v1/mobile_launch_feed?select=app_data&order=net.asc.nullslast&limit=200`,
         {
           headers: {
             apikey: SUPABASE_CONFIG.anonKey,
