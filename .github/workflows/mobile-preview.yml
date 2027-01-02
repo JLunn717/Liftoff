@@ -34,6 +34,9 @@ jobs:
         working-directory: apps/mobile
         run: npx expo-doctor
 
+      - name: Type-check the mobile app
+        run: npm run typecheck --workspace @liftoff/mobile
+
       - name: Inject Supabase client configuration
         working-directory: apps/mobile
         env:
@@ -46,4 +49,4 @@ jobs:
         working-directory: apps/mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --no-wait
+        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive
