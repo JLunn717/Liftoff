@@ -5,6 +5,7 @@ type Device = {
   expo_push_token: string
   states: string[]
   alert_24h: boolean
+  alert_12h: boolean
   alert_1h: boolean
   alert_schedule_changes: boolean
   active: boolean
@@ -26,7 +27,7 @@ type Job = {
   id: string
   device_id: string
   launch_id: string
-  job_type: 'reminder_24h' | 'reminder_1h' | 'schedule_changed' | 'status_changed'
+  job_type: 'reminder_24h' | 'reminder_12h' | 'reminder_1h' | 'schedule_changed' | 'status_changed'
   scheduled_for: string
 }
 
@@ -35,7 +36,7 @@ function effectiveScheduledAt(launch: Launch | undefined): string | null {
   const status = `${launch.status_name ?? ''} ${launch.status_abbrev ?? ''}`.toLowerCase()
   const precisionName = `${launch.net_precision_name ?? ''} ${launch.net_precision_abbrev ?? ''}`.toLowerCase()
   if (/\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\b/.test(status)) return null
-  if (/\b(month|year|unknown)\b/.test(precisionName)) return null
+  if (/\b(day|month|quarter|year|unknown)\b/.test(precisionName)) return null
   return launch.net ?? launch.window_start
 }
 
@@ -48,6 +49,7 @@ function statusKind(launch: Launch): 'scrubbed' | 'delayed' | 'other' {
 
 const reminderOffsets = {
   reminder_24h: 24 * 60 * 60 * 1000,
+  reminder_12h: 12 * 60 * 60 * 1000,
   reminder_1h: 60 * 60 * 1000,
 }
 
@@ -74,7 +76,7 @@ Deno.serve(async (request) => {
     const nowIso = now.toISOString()
     const { data: devicesData, error: devicesError } = await supabase
       .from('notification_devices')
-      .select('id, expo_push_token, states, alert_24h, alert_1h, alert_schedule_changes, active')
+      .select('id, expo_push_token, states, alert_24h, alert_12h, alert_1h, alert_schedule_changes, active')
       .eq('active', true)
     if (devicesError) throw devicesError
     const devices = (devicesData ?? []) as Device[]
@@ -102,14 +104,14 @@ Deno.serve(async (request) => {
       .from('notification_jobs')
       .select('id, device_id, launch_id, job_type, scheduled_for')
       .eq('status', 'pending')
-      .in('job_type', ['reminder_24h', 'reminder_1h'])
+      .in('job_type', ['reminder_24h', 'reminder_12h', 'reminder_1h'])
       .limit(5000)
     if (pendingError) throw pendingError
     for (const job of pendingReminders ?? []) {
       const launch = launchById.get(job.launch_id)
       const device = activeDeviceById.get(job.device_id)
       const offset = reminderOffsets[job.job_type as keyof typeof reminderOffsets]
-      const enabled = job.job_type === 'reminder_24h' ? device?.alert_24h : device?.alert_1h
+      const enabled = job.job_type === 'reminder_24h' ? device?.alert_24h : job.job_type === 'reminder_12h' ? device?.alert_12h : device?.alert_1h
       const scheduledAt = effectiveScheduledAt(launch)
       const expected = scheduledAt ? new Date(Date.parse(scheduledAt) - offset).toISOString() : null
       if (!expected || !device || !device.states.includes(launch?.state_code ?? '') || !enabled || Date.parse(expected) !== Date.parse(job.scheduled_for)) {
@@ -123,8 +125,9 @@ Deno.serve(async (request) => {
         const scheduledAt = effectiveScheduledAt(launch)
         if (!device.states.includes(launch.state_code) || !scheduledAt) continue
         const launchTime = Date.parse(scheduledAt)
-        const reminders: Array<{ enabled: boolean; type: 'reminder_24h' | 'reminder_1h'; offset: number }> = [
+        const reminders: Array<{ enabled: boolean; type: 'reminder_24h' | 'reminder_12h' | 'reminder_1h'; offset: number }> = [
           { enabled: device.alert_24h, type: 'reminder_24h', offset: reminderOffsets.reminder_24h },
+          { enabled: device.alert_12h, type: 'reminder_12h', offset: reminderOffsets.reminder_12h },
           { enabled: device.alert_1h, type: 'reminder_1h', offset: reminderOffsets.reminder_1h },
         ]
         for (const reminder of reminders) {
@@ -241,17 +244,21 @@ Deno.serve(async (request) => {
       const launch = dueLaunchById.get(job.launch_id)
       const preferenceEnabled = job.job_type === 'reminder_24h'
         ? device?.alert_24h
-        : job.job_type === 'reminder_1h'
-          ? device?.alert_1h
-          : device?.alert_schedule_changes
+        : job.job_type === 'reminder_12h'
+          ? device?.alert_12h
+          : job.job_type === 'reminder_1h'
+            ? device?.alert_1h
+            : device?.alert_schedule_changes
       if (!device || !launch || !device.states.includes(launch.state_code) || !preferenceEnabled) {
         await supabase.from('notification_jobs').update({ status: 'cancelled' }).eq('id', job.id)
         continue
       }
       const title = job.job_type === 'reminder_24h'
         ? 'Launch in about 24 hours'
-        : job.job_type === 'reminder_1h'
-          ? 'Launch in about 1 hour'
+        : job.job_type === 'reminder_12h'
+          ? 'Launch in about 12 hours'
+          : job.job_type === 'reminder_1h'
+            ? 'Launch in about 1 hour'
           : job.job_type === 'schedule_changed'
             ? statusKind(launch) === 'scrubbed'
               ? 'Launch scrubbed'
@@ -265,8 +272,10 @@ Deno.serve(async (request) => {
                 : 'Launch status changed'
       const body = job.job_type === 'reminder_24h'
         ? `${launch.name} is scheduled for tomorrow. Check the countdown in Liftoff.`
-        : job.job_type === 'reminder_1h'
-          ? `${launch.name} is scheduled to launch in about an hour.`
+        : job.job_type === 'reminder_12h'
+          ? `${launch.name} is scheduled to launch in about 12 hours.`
+          : job.job_type === 'reminder_1h'
+            ? `${launch.name} is scheduled to launch in about an hour.`
           : statusKind(launch) === 'scrubbed'
             ? `${launch.name} has been scrubbed. Open Liftoff for the latest status.`
             : statusKind(launch) === 'delayed'

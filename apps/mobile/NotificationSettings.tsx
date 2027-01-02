@@ -55,6 +55,7 @@ const regions = [
 type Preferences = {
   states: string[]
   alert_24h: boolean
+  alert_12h: boolean
   alert_1h: boolean
   alert_schedule_changes: boolean
 }
@@ -62,6 +63,7 @@ type Preferences = {
 const defaults: Preferences = {
   states: ['FL'],
   alert_24h: true,
+  alert_12h: true,
   alert_1h: true,
   alert_schedule_changes: true,
 }
@@ -91,7 +93,7 @@ export default function NotificationSettings() {
         if (!session || !mounted) return
         const { data } = await supabase
           .from('notification_devices')
-          .select('expo_push_token, states, alert_24h, alert_1h, alert_schedule_changes')
+          .select('expo_push_token, states, alert_24h, alert_12h, alert_1h, alert_schedule_changes')
           .eq('user_id', session.user.id)
           .eq('active', true)
           .maybeSingle()
@@ -100,6 +102,7 @@ export default function NotificationSettings() {
           setPreferences({
             states: data.states ?? ['FL'],
             alert_24h: data.alert_24h,
+            alert_12h: data.alert_12h ?? true,
             alert_1h: data.alert_1h,
             alert_schedule_changes: data.alert_schedule_changes,
           })
@@ -162,6 +165,7 @@ export default function NotificationSettings() {
         platform: Platform.OS === 'ios' ? 'ios' : 'android',
         states: preferences.states,
         alert_24h: preferences.alert_24h,
+        alert_12h: preferences.alert_12h,
         alert_1h: preferences.alert_1h,
         alert_schedule_changes: preferences.alert_schedule_changes,
         active: true,
@@ -206,6 +210,7 @@ export default function NotificationSettings() {
         .update({
           states: preferences.states,
           alert_24h: preferences.alert_24h,
+          alert_12h: preferences.alert_12h,
           alert_1h: preferences.alert_1h,
           alert_schedule_changes: preferences.alert_schedule_changes,
           updated_at: new Date().toISOString(),
@@ -231,7 +236,7 @@ export default function NotificationSettings() {
     setMessage('')
   }
 
-  const togglePreference = (key: 'alert_24h' | 'alert_1h' | 'alert_schedule_changes') => {
+  const togglePreference = (key: 'alert_24h' | 'alert_12h' | 'alert_1h' | 'alert_schedule_changes') => {
     setPreferences((current) => ({ ...current, [key]: !current[key] }))
     setMessage('')
   }
@@ -298,6 +303,7 @@ export default function NotificationSettings() {
 
                 <Text style={styles.sectionLabel}>NOTIFY ME ABOUT</Text>
                 <PreferenceRow title="24-hour launch reminder" subtitle="The day before liftoff" value={preferences.alert_24h} onPress={() => togglePreference('alert_24h')} />
+                <PreferenceRow title="12-hour launch reminder" subtitle="A second heads-up before launch day" value={preferences.alert_12h} onPress={() => togglePreference('alert_12h')} />
                 <PreferenceRow title="1-hour launch reminder" subtitle="One hour before the scheduled time" value={preferences.alert_1h} onPress={() => togglePreference('alert_1h')} />
                 <PreferenceRow title="Schedule and status changes" subtitle="Delays, new times, holds and scrubs" value={preferences.alert_schedule_changes} onPress={() => togglePreference('alert_schedule_changes')} />
 

@@ -36,7 +36,7 @@ function effectiveScheduledAt(
   const status = `${statusName ?? ''} ${statusAbbrev ?? ''}`.toLowerCase()
   const precisionName = `${precision?.name ?? ''} ${precision?.abbrev ?? ''}`.toLowerCase()
   if (/\b(tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled)\b/.test(status)) return null
-  if (/\b(month|year|unknown)\b/.test(precisionName)) return null
+  if (/\b(day|month|quarter|year|unknown)\b/.test(precisionName)) return null
   return net ?? windowStart
 }
 
@@ -165,7 +165,8 @@ Deno.serve(async (request) => {
         launch_site_name: item.pad?.name ?? null,
         provider_name: item.launch_service_provider?.name ?? null,
         source_updated_at: item.updated_at ?? null,
-        raw_data: item,\n        app_data: compactAppData(item),
+        raw_data: item,
+        app_data: compactAppData(item),
         last_seen_at: new Date().toISOString(),
         synced_at: new Date().toISOString(),
       }]
