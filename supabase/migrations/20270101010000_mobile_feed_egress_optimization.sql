@@ -13,4 +13,11 @@ where coalesce(net, window_start) >= now() - interval '48 hours'
      and last_seen_at >= now() - interval '14 days'
    );
 
+create index if not exists launches_mobile_feed_time_idx
+  on public.launches ((coalesce(net, window_start)));
+
+create index if not exists launches_mobile_feed_undated_idx
+  on public.launches (last_seen_at desc)
+  where net is null and window_start is null;
+
 grant select on public.mobile_launch_feed to anon, authenticated;
