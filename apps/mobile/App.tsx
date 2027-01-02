@@ -37,8 +37,8 @@ const colors = {
 function scheduledTime(launch: Launch): string | null {
   const status = `${launch.status?.name ?? ''} ${launch.status?.abbreviation ?? ''}`.toLowerCase()
   const precision = (launch.netPrecision ?? '').toLowerCase()
-  if (status.includes('tbd') || status.includes('to be determined')) return null
-  if (precision.includes('month') || precision.includes('year') || precision.includes('unknown')) return null
+  if (/tbd|tbc|to be determined|to be confirmed|scrubbed|cancelled|canceled/.test(status)) return null
+  if (/day|month|quarter|year|unknown/.test(precision)) return null
   return launch.net ?? launch.windowStart
 }
 
