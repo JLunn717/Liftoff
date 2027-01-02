@@ -34,10 +34,10 @@ jobs:
           deno-version: v2.x
       - name: Type-check Supabase Edge Functions
         run: |
-          deno check supabase/functions/sync-launches/index.ts
-          deno check supabase/functions/notification-dispatch/index.ts
-          deno check supabase/functions/test-notification/index.ts
-          deno check supabase/functions/public-launch-history/index.ts
+          deno check --node-modules-dir=auto supabase/functions/sync-launches/index.ts
+          deno check --node-modules-dir=auto supabase/functions/notification-dispatch/index.ts
+          deno check --node-modules-dir=auto supabase/functions/test-notification/index.ts
+          deno check --node-modules-dir=auto supabase/functions/public-launch-history/index.ts
 
   mobile-check:
     runs-on: ubuntu-latest
