@@ -165,7 +165,8 @@ Deno.serve(async (request) => {
         launch_site_name: item.pad?.name ?? null,
         provider_name: item.launch_service_provider?.name ?? null,
         source_updated_at: item.updated_at ?? null,
-        raw_data: item,\n        app_data: compactAppData(item),
+        raw_data: item,
+        app_data: compactAppData(item),
         last_seen_at: new Date().toISOString(),
         synced_at: new Date().toISOString(),
       }]
