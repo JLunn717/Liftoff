@@ -22,6 +22,23 @@ jobs:
       - name: Build application
         run: npm run build
 
+
+  edge-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/sync-launches/index.ts
+          deno check supabase/functions/notification-dispatch/index.ts
+          deno check supabase/functions/test-notification/index.ts
+          deno check supabase/functions/public-launch-history/index.ts
+
   mobile-check:
     runs-on: ubuntu-latest
     steps:
