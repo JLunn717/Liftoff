@@ -16,7 +16,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Build application
@@ -24,17 +24,17 @@ jobs:
 
   mobile-check:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/mobile
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.13
-      - name: Install mobile dependencies
+          node-version: 22
+      - name: Install monorepo dependencies
         run: npm install --no-audit --no-fund
       - name: Type-check mobile app
-        run: npm run typecheck
+        run: npm run typecheck --workspace @liftoff/mobile
+      - name: Check Expo project
+        working-directory: apps/mobile
+        run: npx expo-doctor
